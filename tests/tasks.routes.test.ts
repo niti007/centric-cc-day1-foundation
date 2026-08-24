@@ -46,4 +46,27 @@ describe('tasks routes', () => {
     const res = await request(app).get('/tasks/t9').set(AUTH_U1);
     expect(res.status).toBe(403);
   });
+
+  it('deletes a task and returns 204', async () => {
+    const res = await request(app).delete('/tasks/t1').set(AUTH_U1);
+    expect(res.status).toBe(204);
+  });
+
+  it('returns 404 when deleting unknown task', async () => {
+    const res = await request(app).delete('/tasks/does-not-exist').set(AUTH_U1);
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('NOT_FOUND');
+  });
+
+  it('returns 403 when deleting another users task', async () => {
+    const res = await request(app).delete('/tasks/t9').set(AUTH_U1);
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('FORBIDDEN');
+  });
+
+  it('rejects delete without authentication', async () => {
+    const res = await request(app).delete('/tasks/t2');
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('UNAUTHENTICATED');
+  });
 });

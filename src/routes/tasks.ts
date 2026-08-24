@@ -108,4 +108,27 @@ router.post('/:id/complete', (req: AuthedRequest, res: Response) => {
   res.json(updated);
 });
 
+router.delete('/:id', (req: AuthedRequest, res: Response) => {
+  try {
+    const id = requireString(req.params.id, 'id');
+    const existing = taskService.getById(id);
+    if (!existing) {
+      res.status(404).json(errorEnvelope('NOT_FOUND', 'Task not found'));
+      return;
+    }
+    if (existing.userId !== req.userId) {
+      res.status(403).json(errorEnvelope('FORBIDDEN', 'Not your task'));
+      return;
+    }
+    taskService.remove(id);
+    res.status(204).send();
+  } catch (err) {
+    if (err instanceof ValidationError) {
+      res.status(400).json(errorEnvelope(err.code, err.message, err.details));
+      return;
+    }
+    throw err;
+  }
+});
+
 export default router;
