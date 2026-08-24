@@ -1,3 +1,4 @@
+// Task routes: HTTP handlers for CRUD and completion actions on tasks.
 import { Router, Response } from 'express';
 import * as taskService from '../services/taskService';
 import { requireAuth, AuthedRequest } from './auth';
