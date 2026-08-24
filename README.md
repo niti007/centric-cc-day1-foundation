@@ -45,3 +45,13 @@ Once cloned, follow `LAB.md` for the hands-on exercise, then `ASSESSMENT.md` for
 | `src/`, `tests/` | TaskFlow API baseline |
 | `scripts/verify-setup.mjs` | machine readiness check |
 | `scripts/grade.mjs` | deterministic grader for the assessment |
+
+## C# / .NET equivalent
+
+`dotnet-sample/` contains an illustrative ASP.NET Core (.NET 8) Minimal API port of the same TaskFlow baseline — same routes, same in-memory fixture data, same error-envelope shape — for engineers who'd rather look at a C# analog while getting oriented. It's **not** part of the lab or the graded assessment: the lab, `ASSESSMENT.md`, and `scripts/grade.mjs` all still target the Node/TypeScript app in `src/`. To try it:
+
+```bash
+cd dotnet-sample
+dotnet test
+dotnet run --project TaskFlowApi
+```
