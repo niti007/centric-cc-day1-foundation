@@ -68,6 +68,39 @@ router.post('/', (req: AuthedRequest, res: Response) => {
   }
 });
 
+router.post('/bulk', (req: AuthedRequest, res: Response) => {
+  try {
+    const rawTasks = req.body?.tasks;
+    if (!Array.isArray(rawTasks) || rawTasks.length === 0) {
+      throw new ValidationError('INVALID_FIELD', 'tasks must be a non-empty array', { field: 'tasks' });
+    }
+    const validated = rawTasks.map((item, index) => {
+      try {
+        const title = requireString(item?.title, 'title');
+        const description = optionalString(item?.description, 'description') ?? '';
+        const dueDate = requireISODate(item?.dueDate, 'dueDate');
+        const cost = optionalNumber(item?.cost, 'cost') ?? 0;
+        return { title, description, dueDate, cost };
+      } catch (err) {
+        if (err instanceof ValidationError) {
+          throw new ValidationError(err.code, err.message, { ...(err.details as object), index });
+        }
+        throw err;
+      }
+    });
+    const created = validated.map((input) =>
+      taskService.create({ userId: req.userId as string, ...input })
+    );
+    res.status(201).json(created);
+  } catch (err) {
+    if (err instanceof ValidationError) {
+      res.status(400).json(errorEnvelope(err.code, err.message, err.details));
+      return;
+    }
+    throw err;
+  }
+});
+
 router.patch('/:id', (req: AuthedRequest, res: Response) => {
   const existing = taskService.getById(req.params.id);
   if (!existing) {
@@ -106,6 +139,29 @@ router.post('/:id/complete', (req: AuthedRequest, res: Response) => {
   }
   const updated = taskService.complete(req.params.id);
   res.json(updated);
+});
+
+router.delete('/:id', (req: AuthedRequest, res: Response) => {
+  try {
+    const id = requireString(req.params.id, 'id');
+    const existing = taskService.getById(id);
+    if (!existing) {
+      res.status(404).json(errorEnvelope('NOT_FOUND', 'Task not found'));
+      return;
+    }
+    if (existing.userId !== req.userId) {
+      res.status(403).json(errorEnvelope('FORBIDDEN', 'Not your task'));
+      return;
+    }
+    taskService.remove(id);
+    res.status(204).send();
+  } catch (err) {
+    if (err instanceof ValidationError) {
+      res.status(400).json(errorEnvelope(err.code, err.message, err.details));
+      return;
+    }
+    throw err;
+  }
 });
 
 export default router;

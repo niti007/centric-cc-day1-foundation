@@ -1,0 +1,6 @@
+{
+  "permissions": {
+    "deny": ["Edit(src/legacy/*)", "Write(src/legacy/*)"],
+    "ask": ["Edit(src/repo/taskRepo.ts)", "Write(src/repo/taskRepo.ts)"]
+  }
+}
