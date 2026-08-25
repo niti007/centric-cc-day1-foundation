@@ -1,3 +1,4 @@
+// Task routes: HTTP handlers for CRUD and completion actions on tasks.
 import { Router, Response } from 'express';
 import * as taskService from '../services/taskService';
 import { requireAuth, AuthedRequest } from './auth';
@@ -66,6 +67,46 @@ router.post('/', (req: AuthedRequest, res: Response) => {
     }
     throw err;
   }
+});
+
+router.post('/bulk', (req: AuthedRequest, res: Response) => {
+  const items = req.body?.tasks;
+  if (!Array.isArray(items) || items.length === 0) {
+    res.status(400).json(errorEnvelope('INVALID_FIELD', 'tasks must be a non-empty array', { field: 'tasks' }));
+    return;
+  }
+
+  const errors: Array<{ index: number; code: string; message: string; details?: unknown }> = [];
+  const validated: Array<{ title: string; description: string; dueDate: string; cost: number }> = [];
+
+  items.forEach((item, index) => {
+    try {
+      const title = requireString(item?.title, 'title');
+      const description = optionalString(item?.description, 'description') ?? '';
+      const dueDate = requireISODate(item?.dueDate, 'dueDate');
+      const cost = optionalNumber(item?.cost, 'cost') ?? 0;
+      validated.push({ title, description, dueDate, cost });
+    } catch (err) {
+      if (err instanceof ValidationError) {
+        errors.push({ index, code: err.code, message: err.message, details: err.details });
+        return;
+      }
+      throw err;
+    }
+  });
+
+  if (errors.length > 0) {
+    res.status(400).json(errorEnvelope('INVALID_FIELD', 'One or more tasks failed validation', { errors }));
+    return;
+  }
+
+  const tasks = validated.map((item) =>
+    taskService.create({
+      userId: req.userId as string,
+      ...item,
+    }),
+  );
+  res.status(201).json(tasks);
 });
 
 router.patch('/:id', (req: AuthedRequest, res: Response) => {
