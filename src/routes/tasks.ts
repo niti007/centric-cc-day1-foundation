@@ -68,6 +68,39 @@ router.post('/', (req: AuthedRequest, res: Response) => {
   }
 });
 
+router.post('/bulk', (req: AuthedRequest, res: Response) => {
+  try {
+    const rawTasks = req.body?.tasks;
+    if (!Array.isArray(rawTasks) || rawTasks.length === 0) {
+      throw new ValidationError('INVALID_FIELD', 'tasks must be a non-empty array', { field: 'tasks' });
+    }
+    const validated = rawTasks.map((item, index) => {
+      try {
+        const title = requireString(item?.title, 'title');
+        const description = optionalString(item?.description, 'description') ?? '';
+        const dueDate = requireISODate(item?.dueDate, 'dueDate');
+        const cost = optionalNumber(item?.cost, 'cost') ?? 0;
+        return { title, description, dueDate, cost };
+      } catch (err) {
+        if (err instanceof ValidationError) {
+          throw new ValidationError(err.code, err.message, { ...(err.details as object), index });
+        }
+        throw err;
+      }
+    });
+    const created = validated.map((input) =>
+      taskService.create({ userId: req.userId as string, ...input })
+    );
+    res.status(201).json(created);
+  } catch (err) {
+    if (err instanceof ValidationError) {
+      res.status(400).json(errorEnvelope(err.code, err.message, err.details));
+      return;
+    }
+    throw err;
+  }
+});
+
 router.patch('/:id', (req: AuthedRequest, res: Response) => {
   const existing = taskService.getById(req.params.id);
   if (!existing) {
